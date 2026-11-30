@@ -45,12 +45,8 @@ function auditPage(string $path, bool $signedIn=false, bool $fragment=false): ar
         $headEnd=strpos($html,'</head>');
         checkSpeed(strpos($html,'/themes.css?v=')<$headEnd,'Shared theme must load in the head: '.$path);
         checkSpeed(!preg_match('/<link\s+rel="stylesheet"/',substr($html,$headEnd)),'Page stylesheet loaded after the shared theme: '.$path);
-        $pagePath=parse_url($path,PHP_URL_PATH);
-        if(!str_starts_with($pagePath,'/teams/') || in_array($pagePath,['/teams/league','/teams/current'],true)){
-            checkSpeed(str_contains($html,'data-page-logo="'.App\Support\TeamImages::url('league-logo',160).'"') && str_contains($html,'data-page-name="ECFHL"'),'Non-team page must use the league loading logo: '.$path);
-        }else{
-            checkSpeed(!str_contains($html,'data-page-name="ECFHL"'),'Individual team page must use its own loading logo: '.$path);
-        }
+        checkSpeed(str_contains($html,'id="navigation-loading" class="navigation-loading" hidden'),'Navigation feedback must start hidden: '.$path);
+        checkSpeed(!str_contains($html,'id="navigation-loading-image"'),'Navigation feedback must not request a logo: '.$path);
     }
     return ['path'=>$path,'queries'=>count(DB::getQueryLog()),'ms'=>round((microtime(true)-$start)*1000,1),'bytes'=>strlen($html)];
 }

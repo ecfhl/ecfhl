@@ -47,7 +47,7 @@ function homeDocument(string $html): DOMXPath {
     return new DOMXPath($doc);
 }
 $html=seasonRequest('/')->getContent();
-verifySeason(str_contains($html,'data-page-logo="'.App\Support\TeamImages::url('league-logo',160).'"') && str_contains($html,'data-page-name="ECFHL"'),'Home loading screen must use the ECFHL logo.');
+verifySeason(str_contains($html,'id="navigation-loading" class="navigation-loading" hidden'),'Home must open without blocking navigation feedback.');
 $xpath=homeDocument($html);
 $hasClass=fn($class)=>'contains(concat(" ",normalize-space(@class)," ")," '.$class.' ")';
 verifySeason($xpath->query('//span['.$hasClass('team-live-record').']')->length===14 && substr_count($html,'>7–2–1</span>')===14,'Home must display each current team record separately from its name, even without a live snapshot.');

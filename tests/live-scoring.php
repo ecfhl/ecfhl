@@ -212,7 +212,7 @@ foreach ($expected as $date) {
     $response=$kernel->handle($request);
     checkLive($response->getStatusCode()===200, 'Live scoring render failed: '.$date.' '.$response->getContent());
     $html=$response->getContent();
-    checkLive(str_contains($html,'data-page-logo="'.App\Support\TeamImages::url('league-logo',160).'"') && str_contains($html,'data-page-name="ECFHL"'), 'Live Scoring must use the league loading logo');
+    checkLive(str_contains($html,'id="navigation-loading" class="navigation-loading" hidden'), 'Live Scoring must open without blocking navigation feedback');
     checkLive(preg_match_all('/<details\\b[^>]*class="[^"]*\\bmatchup-card\\b[^"]*"/', $html)===7, 'Rendered matchups incomplete');
     checkLive(str_contains($html, 'matchup-scoreboard.css') && substr_count($html, 'team-live-matchup-summary')>=7, 'Live Scoring does not use the shared Home scoreboard');
     checkLive(substr_count($html,'class="team-live-games"')===14 && substr_count($html,'active players in live games')===14,'Every fantasy team must show its active live and not-started player counts');
@@ -245,8 +245,7 @@ foreach ($expected as $date) {
     $fantraxImage=$rosterXPath->query('//img[@src="/fantrax-icon.png"]')->item(0);
     checkLive($fantraxImage?->getAttribute('width')==='14' && $fantraxImage->getAttribute('height')==='14', 'Fantrax badge must reserve its compact dimensions before styling');
     $loader=$rosterXPath->query('//*[@id="navigation-loading"]')->item(0);
-    checkLive($loader?->getAttribute('data-page-logo')===App\Support\TeamImages::url($loneSlug,160), 'Team loading screen must use the team logo');
-    checkLive($loader->getAttribute('data-league-logo')===App\Support\TeamImages::url('league-logo',160), 'Other pages must use the league loading logo');
+    checkLive($loader?->hasAttribute('hidden') && !$loader->getElementsByTagName('img')->length, 'Team page navigation feedback must start hidden and request no images');
     checkLive($rosterXPath->query('//*[@id="team-hide-non-playing"]')->length===0, 'Removed roster filter still rendered');
     $contractBadges=$rosterXPath->query('.//span[contains(concat(" ",normalize-space(@class)," ")," team-contract-sticker ")]',$rosterSection);
     foreach($contractBadges as $badge){

@@ -12,7 +12,7 @@
   <div class="shell overview-hero__inner">
     <span class="overview-home__date">{{ \Carbon\CarbonImmutable::parse($today)->format('l, M j') }}</span>
     <button type="button" class="league-logo-viewer overview-hero__logo" data-team-icon-viewer data-league-logo data-team-name="East Coast Fantasy Hockey League" aria-label="View East Coast Fantasy Hockey League logo">
-      <img src="{{ \App\Support\TeamImages::url('league-logo',160) }}" data-full-src="{{ \App\Support\TeamImages::url('league-logo') }}" alt="East Coast Fantasy Hockey League logo" width="140" height="140">
+      <img src="{{ \App\Support\TeamImages::url('league-logo',160) }}" data-full-src="{{ \App\Support\TeamImages::url('league-logo') }}" alt="East Coast Fantasy Hockey League logo" width="140" height="140" decoding="async">
     </button>
     <div>
       <div class="eyebrow">Established in 2007</div>
@@ -84,7 +84,7 @@
       @forelse(array_slice($standings,0,14) as $team)
         <a class="overview-standing {{ $loop->iteration===8 ? 'overview-standing--cut' : '' }} {{ $myTeamName === $team['team'] ? 'overview-standing--mine' : '' }}" href="/teams/current/{{ $team['slug'] }}">
           <span class="overview-rank">{{ $team['rank'] ?? '—' }}</span>
-          <img src="{{ \App\Support\TeamImages::url($team['slug'],64) }}" width="32" height="32" alt="" loading="lazy">
+          <img src="{{ \App\Support\TeamImages::url($team['slug'],64) }}" width="32" height="32" alt="" loading="lazy" decoding="async">
           <div><strong>{{ $team['team'] }}</strong><small>{{ $team['w'] ?? 0 }}–{{ $team['l'] ?? 0 }}–{{ $team['t'] ?? 0 }} ({{ isset($team['fantasy_points_for']) ? number_format($team['fantasy_points_for'],0) : '—' }} Fpts)</small></div>
           <b>{{ 2 * (int)($team['w'] ?? 0) + (int)($team['t'] ?? 0) }}<small>Points</small></b>
         </a>
