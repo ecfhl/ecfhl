@@ -30,14 +30,12 @@
       $matchups = $matchups->sortByDesc(fn($m) => $m->away_team_name === $myTeamName || $m->home_team_name === $myTeamName)->values();
     }
   @endphp
-  <section class="overview-home__card overview-recap" aria-labelledby="home-recap-heading">
-    <div class="overview-recap__header">
-      <div>
-        <h2 id="home-recap-heading">Daily Recap</h2>
-        <p>Last night’s NHL scores <span aria-hidden="true">·</span> <time datetime="{{ $recapDate->toDateString() }}">{{ $recapDate->format('D, M j') }}</time></p>
-      </div>
+  <section class="overview-home__card" aria-labelledby="home-recap-heading">
+    <div class="overview-home__title">
+      <h2 id="home-recap-heading">Daily Recap</h2>
       <a class="recap-home-link" href="{{ route('recap',['date'=>$recapDate->toDateString()]) }}">View full recap <span aria-hidden="true">&rarr;</span></a>
     </div>
+    <p class="overview-recap__date">Last night’s NHL scores <span aria-hidden="true">·</span> <time datetime="{{ $recapDate->toDateString() }}">{{ $recapDate->format('D, M j') }}</time></p>
     <div aria-live="polite" @unless($recapScores) data-home-recap-scores="{{ route('recap.home-scores',['date'=>$recapDate->toDateString()]) }}" @endunless>
       @if($recapScores)
         @include('partials.home-recap-scores')

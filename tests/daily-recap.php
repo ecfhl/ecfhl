@@ -55,6 +55,7 @@ Http::preventStrayRequests();
 
 $home = seasonRequest('/')->getContent();
 verifySeason(str_contains($home,'/recap/scores?date=2026-11-29') && str_contains($home,'View full recap') && str_contains($home,'/recap?date=2026-11-29'), 'Home must show a dedicated dated recap panel with a full recap link.');
+verifySeason((bool) preg_match('/<section class="overview-home__card" aria-labelledby="home-recap-heading">\s*<div class="overview-home__title">\s*<h2 id="home-recap-heading">Daily Recap<\/h2>\s*<a class="recap-home-link"/', $home), 'Recap must use the same Home panel header, with the full recap link in the header.');
 verifySeason(Http::recorded()->isEmpty(), 'Home must not wait on the NHL score feed.');
 $midnight = CarbonImmutable::create(2026, 12, 1, 0, 0, 0, \App\Support\FantasyDay::TIMEZONE);
 CarbonImmutable::setTestNow($midnight->subSecond());

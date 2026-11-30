@@ -46,13 +46,7 @@
 .overview-home .overview-matchup .team-live-side-right .team-live-weekly{order:1!important}
 .overview-home .overview-matchup .team-live-score small{order:1}
 
-.overview-home .overview-recap{padding:clamp(13px,2vw,18px);border-color:color-mix(in srgb,var(--accent) 46%,var(--line));border-inline-start:4px solid var(--accent)}
-.overview-recap__header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px}
-.overview-recap__header h2{font-size:clamp(18px,2.4vw,23px);line-height:1.15;margin:0}
-.overview-recap__header p{margin:4px 0 0;font-size:12px;color:var(--muted)}
-.overview-recap .recap-home-link{display:inline-flex;align-items:center;justify-content:center;min-height:42px;gap:8px;padding:7px 14px;border-radius:8px;background:var(--accent);color:#171105;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap}
-.overview-recap .recap-home-link:hover{color:#171105;filter:brightness(1.1)}
-.overview-recap .recap-home-link:focus-visible{border-radius:8px}
+.overview-recap__date{margin:0 0 8px;font-size:12px;line-height:1.4;color:var(--muted)}
 .overview-recap__scores{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:8px;list-style:none;margin:0;padding:0}
 .overview-recap__game{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:9px;min-height:39px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--text);text-decoration:none;white-space:nowrap;font-size:12px}
 .overview-recap__game span{display:flex;justify-content:space-between;align-items:center;gap:5px}
