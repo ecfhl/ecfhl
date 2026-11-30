@@ -45,3 +45,5 @@
 .overview-home .overview-matchup .team-live-weekly{order:-1!important}
 .overview-home .overview-matchup .team-live-side-right .team-live-weekly{order:1!important}
 .overview-home .overview-matchup .team-live-score small{order:1}
+
+.overview-home__title .recap-home-links{display:flex;align-items:center;gap:10px}.overview-home__title .recap-home-link{color:var(--accent);padding:4px 6px;white-space:nowrap}

@@ -1,0 +1,50 @@
+<?php
+require __DIR__.'/season-players.php';
+
+use App\Support\DailyRecap;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+
+$fixtures = json_decode(file_get_contents(__DIR__.'/fixtures/daily-recap-2026-11-29.json'), true, flags: JSON_THROW_ON_ERROR);
+$slate = $fixtures['score']['games'];
+$details = $fixtures['details'];
+$recap = DailyRecap::build($slate, $details);
+$skaters = collect($recap['skaters'])->keyBy('name');
+$goalies = collect($recap['goalies'])->keyBy(fn($row) => DailyRecap::statusKey($row['name'], $row['team']));
+verifySeason(count($recap['games']) === 2 && count($skaters) === 26 && count($goalies) === 4, 'Sunday slate, skater leader or goalie counts do not match Fantrax.');
+verifySeason($skaters['Teuvo Teräväinen']['fpts'] === 4 && $skaters['Teuvo Teräväinen']['g'] === 2 && $skaters['Teuvo Teräväinen']['a'] === 1, 'Teräväinen daily breakdown is incorrect.');
+verifySeason($skaters['Morgan Geekie']['fpts'] === 4 && $skaters['Morgan Geekie']['gwg'] === 1 && $skaters['Morgan Geekie']['ppg'] === 1, 'PP and game winner bonuses must stack.');
+verifySeason($goalies['VAN:leevimerilainen']['fpts'] === 1 && $goalies['CHI:spencerknight']['fpts'] === 2, 'Goalie decision scoring is incorrect.');
+$ot = $recap['games'][1]['periods'][4]['goals'][0];
+verifySeason($ot['season'] === 7 && $ot['assists'][0]['name'] === 'JJ Peterka' && $ot['assists'][0]['season'] === 11, 'Season totals must reflect the scoring play.');
+$shootout = $slate[1];
+$shootout['gameOutcome']['lastPeriodType'] = 'SO';
+$shootout['goals'][6]['periodDescriptor']['periodType'] = 'SO';
+$so = DailyRecap::build([$shootout], $details);
+verifySeason(!isset($so['games'][0]['periods'][4]) && collect($so['skaters'])->sum('gwg') === 0, 'Shootout goals cannot become individual goals or game winners.');
+$partial = DailyRecap::build([$slate[0]], []);
+verifySeason($partial['partial'] && count($partial['skaters']) > 0 && !$partial['goalies'], 'A partial recap must preserve goal events, not fabricate goalie rows.');
+
+CarbonImmutable::setTestNow('2026-11-30T18:00:00Z');
+Cache::store('file')->forget('daily-recap:v1:2026-11-29');
+$patterns = ['https://api-web.nhle.com/v1/score/2026-11-29'=>Http::response($fixtures['score'])];
+foreach ($details as $id=>$data) {
+    foreach ($data as $kind=>$value) $patterns["https://api-web.nhle.com/v1/gamecenter/$id/$kind"] = Http::response($value);
+}
+Http::fake($patterns);
+Http::preventStrayRequests();
+
+DB::table('active_fantasy_rosters')->insert(['game_date'=>'2026-11-30','fantasy_team_id'=>'recap-team','fantasy_team_name'=>'Recap Test Team','player_id'=>'recap-player','player_name'=>'Geekie, Morgan','nhl_team'=>'BOS']);
+DB::table('active_daily_players')->insert(['game_date'=>'2026-11-30','player_name'=>'Teravainen, Teuvo','team'=>'CHI','availability'=>'FA']);
+$html = seasonRequest('/recap')->getContent();
+verifySeason(str_contains($html,'Sunday, November 29, 2026') && str_contains($html,'2 games · 12 goals') && str_contains($html,'Recap Test Team'), 'The recap route must render yesterday, with verified fantasy status.');
+verifySeason(str_contains($html,'<h2>Scoring plays</h2>') && str_contains($html,'(7 G)') && str_contains($html,'(11 A)'), 'Goal and assist totals must render in parentheses.');
+foreach (['FPts','GP','PPG','SHG','GWG','OL+ShL','SHO'] as $heading) verifySeason(str_contains($html,'>'.$heading.'</th>'), 'Missing recap column '.$heading);
+foreach (['Age','Opp','Con','FP/G','Ros','+/-'] as $heading) verifySeason(!str_contains($html,'>'.$heading.'</th>'), 'Unwanted recap column '.$heading);
+verifySeason(str_contains(seasonRequest('/')->getContent(),'class="recap-home-link" href='), 'Home must link to Daily Recap.');
+if ($file = getenv('ECFHL_RECAP_QA_HTML')) file_put_contents($file, $html);
+Cache::store('file')->forget('daily-recap:v1:2026-11-29');
+CarbonImmutable::setTestNow();
+echo "Daily recap checks passed: Sunday results, goal chronology, season totals, ECFHL bonuses, shootout handling, limited feeds and Home navigation.\n";

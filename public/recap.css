@@ -1,0 +1,52 @@
+.recap{padding-block:24px 40px;max-width:1220px}
+.recap-hero,.recap-score,.recap-hero form,.recap-jumps,.recap-source,.recap-home-links{display:flex;align-items:center;gap:.65rem}
+.recap-hero{justify-content:space-between;flex-wrap:wrap;gap:1rem;padding:clamp(16px,3vw,30px);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:14px;background:var(--panel)}
+.recap-hero h1{margin:3px 0;font-size:clamp(28px,5vw,44px);line-height:1}
+.recap-hero p{margin:8px 0 0;color:var(--muted)}
+.recap-hero .recap-date{align-items:end;flex-wrap:wrap}
+.recap-date label{display:block;margin-bottom:4px;font-size:.75rem;color:var(--muted)}
+.recap-date input,.recap-date a,.recap-date button{box-sizing:border-box;height:40px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text);font:inherit;padding:0 9px}
+.recap-date a,.recap-date button{display:inline-grid;place-items:center;min-width:40px;text-decoration:none;cursor:pointer}
+.recap-date button{font-weight:750;border-color:var(--accent)}
+.recap a:focus-visible,.recap button:focus-visible,.recap input:focus-visible,.recap-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.recap-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.recap-overview>div{min-width:0;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.recap-overview span,.recap-overview small{display:block;color:var(--muted);font-size:.8rem}
+.recap-overview strong{display:block;margin:3px 0;font-size:1.15rem}
+.recap-jumps{flex-wrap:wrap;margin:16px 0}
+.recap-jumps a{padding:7px 10px;border:1px solid var(--line);border-radius:7px;text-decoration:none;font-weight:700}
+.recap-section{margin:25px 0;scroll-margin-top:85px}
+.recap-section h2{margin:0 0 4px;font-size:1.25rem}
+.recap-note,.recap-source,.recap-play small,.recap-game-note{color:var(--muted);font-size:.82rem}
+.recap-note{margin:0 0 12px;line-height:1.5}
+.recap-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.recap-card,.recap-notice{border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0}
+.recap-notice{padding:14px}
+.recap-score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:14px 12px;text-align:center;font-size:.9rem;font-weight:700;gap:6px}
+.recap-score b{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.recap-final{font-size:.72rem;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.recap-period{margin:0;padding:7px 12px;background:color-mix(in srgb,var(--panel) 91%,var(--accent));color:var(--text);font-size:.76rem}
+.recap-goals{list-style:none;margin:0;padding:0}
+.recap-goals li{display:grid;grid-template-columns:2.6rem minmax(0,1fr) 2.5rem;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.recap-goals li:last-child{border-bottom:0}
+.recap-clock,.recap-running{font-variant-numeric:tabular-nums;font-weight:750}
+.recap-clock span,.recap-running a,.recap-play small{display:block;margin-top:3px;font-size:.74rem}
+.recap-clock span,.recap-game-note span{color:var(--muted)}
+.recap-running{text-align:right;white-space:nowrap}
+.recap-play{font-size:.87rem;line-height:1.35}
+.recap-chip{display:inline-block;padding:1px 4px;border-radius:4px;background:var(--badge-yellow-bg);color:var(--text);font-size:.64rem;font-weight:800;vertical-align:middle}
+.recap-chip--winner{background:var(--badge-green-bg)}
+.recap-game-note{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:10px 12px;margin:0}
+.recap-game-note a{margin-left:auto}
+.recap-scroll{overflow-x:auto;max-width:100%}
+.recap-table{width:100%;min-width:555px;border-collapse:separate;border-spacing:0;font-size:.83rem;font-variant-numeric:tabular-nums}
+.recap-table th,.recap-table td{padding:7px 10px;text-align:center;border-bottom:1px solid var(--line)}
+.recap-table thead th{background:color-mix(in srgb,var(--panel) 92%,var(--accent))}
+.recap-table th:first-child{text-align:left;position:sticky;left:0;background:var(--panel);min-width:128px}
+.recap-table tbody th small{display:block;color:var(--muted);font-weight:400}
+.recap-table tbody tr:last-child>*{border-bottom:0}
+.recap-points{color:var(--accent)}
+.recap-source{flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px}
+.recap-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:760px){.recap-games{grid-template-columns:1fr}}
+@media(max-width:475px){.recap-overview{grid-template-columns:1fr}.recap-overview>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:7px;align-items:center}.recap-overview small{grid-column:1/-1}.recap-goals li{padding-inline:9px}}

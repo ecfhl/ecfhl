@@ -137,6 +137,19 @@ Route::get('/', function () {
     $games=app(\App\Support\PlayerGames::class)->forDate($today);
     return view('home',compact('standings','today','snapshot','currentPeriod','matchups','scoringLeaders','topScoring','games'));
 });
+Route::get('/recap', function (\App\Support\FantasyDay $day, \App\Support\DailyRecap $service) {
+    $today = $day->today();
+    $input = request()->query('date', $today->subDay()->toDateString());
+    abort_unless(is_string($input) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $input), 422, 'Use a valid game date.');
+    [$y, $m, $d] = array_map('intval', explode('-', $input));
+    abort_unless(checkdate($m, $d, $y), 422, 'Use a valid game date.');
+    $selected = $day->parse($input);
+    abort_if($selected->isAfter($today), 404);
+    $recap = $service->forDate($input);
+    $statuses = $service->statuses($recap, $today->toDateString());
+    return view('recap', compact('recap', 'statuses', 'selected', 'today'));
+})->name('recap');
+
 Route::get('/seasons', function (EcfhlData $data) {
     $seasons=$data->seasons(); foreach($seasons as &$season)$season['regular_top3']=$data->seasonRegularTop3($season['season']); unset($season); $seasonLeaders=$data->seasonLeaders(); $all=$data->teamSeasons(); $worst=[];
     foreach($all as $r){$g=($r['w']??0)+($r['l']??0)+($r['t']??0);if(!$g)continue;$pct=(2*($r['w']??0)+($r['t']??0))/(2*$g);$worst[]=['team'=>$r['team'],'season'=>$r['season'],'score'=>$pct,'value'=>$g?number_format($pct*100,1).'%':'—','detail'=>($r['w']??0).'-'.($r['l']??0).'-'.($r['t']??0)];} usort($worst,fn($a,$b)=>$a['score']<=>$b['score']); $seasonLeaders['worst_records']=$worst;

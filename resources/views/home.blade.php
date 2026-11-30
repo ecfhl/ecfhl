@@ -112,7 +112,8 @@
     <section class="overview-home__card" data-overview-card="league">
       <div class="overview-home__title">
         <h2>Around the League</h2>
-        <a class="overview-score-link" href="https://www.thescore.com/nhl/events/{{ $today }}" target="_blank" rel="noopener" aria-label="View today's NHL games on theScore"><span class="overview-score-mark" aria-hidden="true">S</span></a>
+        <div class="recap-home-links"><a class="recap-home-link" href="{{ route('recap') }}">Recap &rarr;</a>
+        <a class="overview-score-link" href="https://www.thescore.com/nhl/events/{{ $today }}" target="_blank" rel="noopener" aria-label="View today's NHL games on theScore"><span class="overview-score-mark" aria-hidden="true">S</span></a></div>
       </div>
       <p class="overview-time-note">Times in Atlantic · Fantasy day follows Pacific time</p>
       @php $shownGames=[]; @endphp

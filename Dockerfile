@@ -29,6 +29,7 @@ RUN php tests/database-maintenance.php
 RUN php tests/season-players.php
 RUN php tests/odds.php
 RUN php tests/home.php
+RUN php tests/daily-recap.php
 COPY docker/php-fpm.conf /usr/local/etc/php-fpm.d/zz-ecfhl.conf
 COPY docker/php.ini /usr/local/etc/php/conf.d/zz-ecfhl.ini
 
