@@ -141,7 +141,12 @@ Route::get('/', function () {
     return view('home',compact('standings','today','snapshot','currentPeriod','matchups','scoringLeaders','topScoring','games','recapDate','recapScores'));
 });
 Route::get('/recap/scores', function (\App\Support\FantasyDay $day, \App\Support\DailyRecap $service) {
-    $recapDate = $day->today()->subDay();
+    $yesterday = $day->today()->subDay();
+    $input = request()->query('date', $yesterday->toDateString());
+    // Keep the fragment tied to the rendered panel across Pacific midnight.
+    // Only Home's current and immediately previous slate can be requested here.
+    abort_unless(is_string($input) && in_array($input, [$yesterday->toDateString(), $yesterday->subDay()->toDateString()], true), 404);
+    $recapDate = $day->parse($input);
     $recapScores = $service->scores($recapDate->toDateString());
     return response()->view('partials.home-recap-scores', compact('recapDate', 'recapScores'))
         ->header('Cache-Control', 'no-store');

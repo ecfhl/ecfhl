@@ -38,7 +38,7 @@
       </div>
       <a class="recap-home-link" href="{{ route('recap',['date'=>$recapDate->toDateString()]) }}">View full recap <span aria-hidden="true">&rarr;</span></a>
     </div>
-    <div aria-live="polite" @unless($recapScores) data-home-recap-scores="{{ route('recap.home-scores') }}" @endunless>
+    <div aria-live="polite" @unless($recapScores) data-home-recap-scores="{{ route('recap.home-scores',['date'=>$recapDate->toDateString()]) }}" @endunless>
       @if($recapScores)
         @include('partials.home-recap-scores')
       @else

@@ -46,12 +46,35 @@
       <p class="recap-note">Parentheses show season goals or assists through that play. Times are elapsed in each period.</p>
       <div class="recap-games">
       @foreach($recap['games'] as $game)
-        <article class="recap-card recap-game" id="recap-game-{{ $game['id'] }}">
-          <header class="recap-score">
+        <details class="recap-card recap-game" id="recap-game-{{ $game['id'] }}">
+          <summary class="recap-score">
             <span>{{ $game['away']['name'] }} <b>{{ $game['away']['score'] }}</b></span>
             <span class="recap-final">Final{{ $game['outcome'] === 'REG' ? '' : ' / '.$game['outcome'] }}</span>
             <span><b>{{ $game['home']['score'] }}</b> {{ $game['home']['name'] }}</span>
-          </header>
+            <span class="recap-game-chevron" aria-hidden="true"></span>
+          </summary>
+          <section class="recap-game-goalies" aria-label="Goalies who played">
+            <h3>Goalies</h3>
+            <div class="recap-goalie-teams">
+              @foreach(['away','home'] as $side)
+                <div>
+                  <h4>{{ $game[$side]['name'] }}</h4>
+                  <ul>
+                    @forelse($game['goalies'][$side] as $goalie)
+                      <li>
+                        <strong>{{ $goalie['name'] }}</strong>
+                        <span>{{ $goalie['toi'] }} TOI
+                          @if($goalie['decision']) · <abbr title="{{ ['W'=>'Win','L'=>'Regulation loss','OTL'=>'Overtime loss','SOL'=>'Shootout loss'][$goalie['decision']] }}">{{ $goalie['decision'] }}</abbr>@endif
+                        </span>
+                      </li>
+                    @empty
+                      <li><span>Not available</span></li>
+                    @endforelse
+                  </ul>
+                </div>
+              @endforeach
+            </div>
+          </section>
           @forelse($game['periods'] as $period)
             <h3 class="recap-period">{{ $period['label'] }}</h3>
             <ol class="recap-goals">
@@ -85,7 +108,7 @@
             @if($game['outcome'] === 'SO')<span>Shootout attempts do not count as individual goals.</span>@endif
             @if($game['url'])<a href="{{ $game['url'] }}">NHL Gamecenter &rarr;</a>@endif
           </footer>
-        </article>
+        </details>
       @endforeach
       </div>
     </section>
@@ -123,4 +146,18 @@
   @endif
   <footer class="recap-source"><a href="https://www.nhl.com/scores/{{ $selected->toDateString() }}">NHL scoreboards</a><span>Fantasy points calculated using ECFHL scoring.</span></footer>
 </div>
+<script>
+  (() => {
+    function openLinkedGame() {
+      const id = location.hash.slice(1);
+      if (!/^recap-game-[0-9]+$/.test(id)) return;
+      const game = document.getElementById(id);
+      if (!game?.matches('details.recap-game')) return;
+      game.open = true;
+      game.scrollIntoView({block:'start'});
+    }
+    openLinkedGame();
+    addEventListener('hashchange', openLinkedGame);
+  })();
+</script>
 @endsection

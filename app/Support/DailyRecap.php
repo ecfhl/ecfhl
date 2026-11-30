@@ -15,7 +15,7 @@ final class DailyRecap
 
     public function forDate(string $date): array
     {
-        $key = 'daily-recap:v1:'.$date;
+        $key = 'daily-recap:v2:'.$date;
         $cache = Cache::store('file');
         if ($cached = $cache->get($key)) return $cached;
 
@@ -71,7 +71,7 @@ final class DailyRecap
     public function cachedScores(string $date): ?array
     {
         $cache = Cache::store('file');
-        $recap = $cache->get('daily-recap:v1:'.$date);
+        $recap = $cache->get('daily-recap:v2:'.$date);
         if ($recap && !$recap['unavailable']) {
             $games = array_map(fn($game) => array_intersect_key($game, array_flip(['id', 'away', 'home', 'outcome'])), $recap['games']);
             return ['games'=>$games, 'pending'=>$recap['pending'], 'unavailable'=>false];
@@ -153,6 +153,7 @@ final class DailyRecap
             $outcome = $game['gameOutcome']['lastPeriodType'] ?? $game['periodDescriptor']['periodType'] ?? 'REG';
             $path = $game['gameCenterLink'] ?? '';
             $periods = [];
+            $gameGoalies = ['away'=>[], 'home'=>[]];
             $registered = [];
 
             foreach ($box as $side => $groups) {
@@ -165,10 +166,15 @@ final class DailyRecap
                         $row['gp']++;
                         $registered[$pid] = true;
                         if ($pos === 'G') {
-                            $won = ($player['decision'] ?? '') === 'W';
+                            $decision = $player['decision'] ?? '';
+                            $won = $decision === 'W';
+                            $extraTimeLoss = $decision === 'O' || ($decision === 'L' && in_array($outcome, ['OT','SO'], true));
                             $row['w'] += (int)$won;
-                            $row['ol'] += (int)(($player['decision'] ?? '') === 'O'
-                                || (($player['decision'] ?? '') === 'L' && in_array($outcome, ['OT','SO'], true)));
+                            $row['ol'] += (int)$extraTimeLoss;
+                            $gameGoalies[$side === 'homeTeam' ? 'home' : 'away'][] = [
+                                'name'=>$row['name'], 'toi'=>$player['toi'],
+                                'decision'=>$won ? 'W' : ($extraTimeLoss ? ($outcome === 'SO' ? 'SOL' : 'OTL') : ($decision === 'L' ? 'L' : null)),
+                            ];
                             // Remove the synthetic shootout tally. Both goalies can earn a shutout
                             // in a 1-0 shootout, but no individual bonus applies to a shared shutout.
                             $opponentGoals = $side === 'homeTeam' ? $away['score'] : $home['score'];
@@ -237,6 +243,7 @@ final class DailyRecap
             }
             unset($period);
             $games[] = compact('id','away','home','outcome','periods') + [
+                'goalies'=>$gameGoalies,
                 'url'=>preg_match('~^/gamecenter/[a-z0-9/-]+$~iD', $path) ? 'https://www.nhl.com'.$path : null,
             ];
         }
