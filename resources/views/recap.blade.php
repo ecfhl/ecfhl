@@ -6,7 +6,6 @@
 @section('content')
 @php
     $gameCount = count($recap['games']);
-    $goalCount = array_sum(array_map(fn($g) => array_sum(array_map(fn($p) => count($p['goals']), $g['periods'])), $recap['games']));
     $top = $recap['skaters'][0]['fpts'] ?? 0;
     $topNhl = max(array_merge([0], array_map(fn($p) => $p['g'] + $p['a'], $recap['skaters'])));
     $fantasyLeaders = array_column(array_filter($recap['skaters'], fn($p) => $p['fpts'] === $top), 'name');
@@ -41,20 +40,13 @@
         @if($recap['partial']) Some NHL details are delayed. Player names, positions or goalie results may be incomplete. @endif
       </p>
     @endif
-    <div class="recap-overview" aria-label="Slate summary">
-      <div><span>Final scores</span><strong>{{ $gameCount }} {{ Str::plural('game',$gameCount) }} · {{ $goalCount }} {{ Str::plural('goal',$goalCount) }}</strong></div>
-      @if($topNhl)
-        <div><span>NHL points lead</span><strong>{{ $topNhl }} PTS</strong><small>{{ implode(', ', $nhlLeaders) }}</small></div>
-        <div><span>ECFHL skater lead</span><strong>{{ $top }} FPts</strong><small>{{ implode(', ', $fantasyLeaders) }}</small></div>
-      @endif
-    </div>
     <nav class="recap-jumps" aria-label="Recap sections"><a href="#recap-games">Scoring plays</a><a href="#recap-skaters">Skater leaders</a><a href="#recap-goalies">Goalies</a></nav>
     <section id="recap-games" class="recap-section">
       <h2>Scoring plays</h2>
       <p class="recap-note">Parentheses show season goals or assists through that play. Times are elapsed in each period.</p>
       <div class="recap-games">
       @foreach($recap['games'] as $game)
-        <article class="recap-card">
+        <article class="recap-card recap-game" id="recap-game-{{ $game['id'] }}">
           <header class="recap-score">
             <span>{{ $game['away']['name'] }} <b>{{ $game['away']['score'] }}</b></span>
             <span class="recap-final">Final{{ $game['outcome'] === 'REG' ? '' : ' / '.$game['outcome'] }}</span>
@@ -100,6 +92,9 @@
     @foreach(['skaters'=>['Skater leaders', ['gp'=>'GP','g'=>'G','a'=>'A','ppg'=>'PPG','shg'=>'SHG','gwg'=>'GWG']], 'goalies'=>['Goalies', ['gp'=>'GP','w'=>'W','ol'=>'OL+ShL','sho'=>'SHO','g'=>'G','a'=>'A']]] as $group=>[$title,$columns])
       <section id="recap-{{ $group }}" class="recap-section">
         <h2>{{ $title }}</h2>
+        @if($group === 'skaters' && $topNhl)
+          <p class="recap-note"><strong>NHL points:</strong> {{ implode(', ', $nhlLeaders) }} ({{ $topNhl }}). <strong>ECFHL points:</strong> {{ implode(', ', $fantasyLeaders) }} ({{ $top }} FPts).</p>
+        @endif
         <p class="recap-note">{{ $group === 'skaters' ? 'Skaters with fantasy points, ranked by FPts.' : 'Goalies who appeared, ranked by FPts.' }} Sta is the latest collected fantasy team or availability. A dash means unverified. FPts are individual results, not points credited to fantasy lineups.</p>
         @if($recap[$group])
           <div class="recap-card recap-scroll" tabindex="0" role="region" aria-label="{{ $title }} table">

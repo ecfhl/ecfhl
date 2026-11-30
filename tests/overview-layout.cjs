@@ -26,7 +26,7 @@ container.querySelector = selector => cards.find(card => selector.includes(`"${c
 const classes = new Set();
 container.classList = { add: name => classes.add(name), remove: name => classes.delete(name) };
 const media = { matches: false, addEventListener(event, handler) { assert.equal(event, 'change'); this.change = handler; } };
-const document = { querySelector: () => container, createElement: () => new Element('column') };
+const document = { querySelector: selector => selector === '[data-overview-cards]' ? container : null, createElement: () => new Element('column') };
 vm.runInNewContext(fs.readFileSync('public/overview-home.js', 'utf8'), { document, window: { matchMedia: () => media } });
 assert.deepEqual(container.children, cards);
 for (const desktop of [true, false, true, true, false, false]) {

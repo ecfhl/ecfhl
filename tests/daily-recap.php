@@ -39,6 +39,7 @@ verifySeason($partial['partial'] && count($partial['skaters']) > 0 && !$partial[
 
 CarbonImmutable::setTestNow('2026-11-30T18:00:00Z');
 Cache::store('file')->forget('daily-recap:v1:2026-11-29');
+Cache::store('file')->forget('daily-recap-scores:v1:2026-11-29');
 $patterns = ['https://api-web.nhle.com/v1/score/2026-11-29'=>Http::response($fixtures['score'])];
 foreach ($details as $id=>$data) {
     foreach ($data as $kind=>$value) $patterns["https://api-web.nhle.com/v1/gamecenter/$id/$kind"] = Http::response($value);
@@ -46,15 +47,27 @@ foreach ($details as $id=>$data) {
 Http::fake($patterns);
 Http::preventStrayRequests();
 
+$home = seasonRequest('/')->getContent();
+verifySeason(str_contains($home,'data-home-recap-scores') && str_contains($home,'View full recap') && str_contains($home,'/recap?date=2026-11-29'), 'Home must show a dedicated dated recap panel with a full recap link.');
+verifySeason(Http::recorded()->isEmpty(), 'Home must not wait on the NHL score feed.');
+$fragment = seasonRequest('/recap/scores');
+verifySeason($fragment->getStatusCode() === 200 && str_contains($fragment->getContent(),'<b>4</b> BOS') && str_contains($fragment->getContent(),'Final/OT'), 'Lightweight scoreboard must show both Sunday results, including OT.');
+verifySeason(Http::recorded()->count() === 1 && Http::recorded(fn($request) => str_ends_with($request->url(), '/score/2026-11-29'))->count() === 1, 'Score strip must fetch only the scoreboard.');
+$home = seasonRequest('/')->getContent();
+verifySeason(!str_contains($home,'data-home-recap-scores=') && str_contains($home,'<b>4</b> BOS') && str_contains($home,'overview-recap__game'), 'Home should serve cached scores without another fetch.');
+verifySeason(Http::recorded()->count() === 1, 'Home score cache must not fetch upstream.');
+if ($file = getenv('ECFHL_HOME_RECAP_QA_HTML')) file_put_contents($file, $home);
+
 DB::table('active_fantasy_rosters')->insert(['game_date'=>'2026-11-30','fantasy_team_id'=>'recap-team','fantasy_team_name'=>'Recap Test Team','player_id'=>'recap-player','player_name'=>'Geekie, Morgan','nhl_team'=>'BOS']);
 DB::table('active_daily_players')->insert(['game_date'=>'2026-11-30','player_name'=>'Teravainen, Teuvo','team'=>'CHI','availability'=>'FA']);
 $html = seasonRequest('/recap')->getContent();
-verifySeason(str_contains($html,'Sunday, November 29, 2026') && str_contains($html,'2 games · 12 goals') && str_contains($html,'Recap Test Team'), 'The recap route must render yesterday, with verified fantasy status.');
+verifySeason(str_contains($html,'Sunday, November 29, 2026') && !str_contains($html,'class="recap-overview"') && str_contains($html,'id="recap-game-'.$slate[0]['id'].'"') && str_contains($html,'Recap Test Team'), 'The recap route must render yesterday without summary boxes, with direct game targets and verified fantasy status.');
 verifySeason(str_contains($html,'<h2>Scoring plays</h2>') && str_contains($html,'(7 G)') && str_contains($html,'(11 A)'), 'Goal and assist totals must render in parentheses.');
 foreach (['FPts','GP','PPG','SHG','GWG','OL+ShL','SHO'] as $heading) verifySeason(str_contains($html,'>'.$heading.'</th>'), 'Missing recap column '.$heading);
 foreach (['Age','Opp','Con','FP/G','Ros','+/-'] as $heading) verifySeason(!str_contains($html,'>'.$heading.'</th>'), 'Unwanted recap column '.$heading);
 verifySeason(str_contains(seasonRequest('/')->getContent(),'class="recap-home-link" href='), 'Home must link to Daily Recap.');
 if ($file = getenv('ECFHL_RECAP_QA_HTML')) file_put_contents($file, $html);
 Cache::store('file')->forget('daily-recap:v1:2026-11-29');
+Cache::store('file')->forget('daily-recap-scores:v1:2026-11-29');
 CarbonImmutable::setTestNow();
 echo "Daily recap checks passed: Sunday results, goal chronology, season totals, ECFHL bonuses, shootout handling, limited feeds and Home navigation.\n";

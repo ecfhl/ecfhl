@@ -30,6 +30,22 @@
       $matchups = $matchups->sortByDesc(fn($m) => $m->away_team_name === $myTeamName || $m->home_team_name === $myTeamName)->values();
     }
   @endphp
+  <section class="overview-home__card overview-recap" aria-labelledby="home-recap-heading">
+    <div class="overview-recap__header">
+      <div>
+        <h2 id="home-recap-heading">Daily Recap</h2>
+        <p>Last night’s NHL scores <span aria-hidden="true">·</span> <time datetime="{{ $recapDate->toDateString() }}">{{ $recapDate->format('D, M j') }}</time></p>
+      </div>
+      <a class="recap-home-link" href="{{ route('recap',['date'=>$recapDate->toDateString()]) }}">View full recap <span aria-hidden="true">&rarr;</span></a>
+    </div>
+    <div aria-live="polite" @unless($recapScores) data-home-recap-scores="{{ route('recap.home-scores') }}" @endunless>
+      @if($recapScores)
+        @include('partials.home-recap-scores')
+      @else
+        <p class="overview-home__empty">Scores will appear here shortly.</p>
+      @endif
+    </div>
+  </section>
   {{-- The default DOM is the mobile reading order. Desktop groups these same cards into two stacks. --}}
   <div class="overview-home__cards" data-overview-cards>
     <section class="overview-home__card" data-overview-card="week">
@@ -112,8 +128,7 @@
     <section class="overview-home__card" data-overview-card="league">
       <div class="overview-home__title">
         <h2>Around the League</h2>
-        <div class="recap-home-links"><a class="recap-home-link" href="{{ route('recap') }}">Recap &rarr;</a>
-        <a class="overview-score-link" href="https://www.thescore.com/nhl/events/{{ $today }}" target="_blank" rel="noopener" aria-label="View today's NHL games on theScore"><span class="overview-score-mark" aria-hidden="true">S</span></a></div>
+        <a class="overview-score-link" href="https://www.thescore.com/nhl/events/{{ $today }}" target="_blank" rel="noopener" aria-label="View today's NHL games on theScore"><span class="overview-score-mark" aria-hidden="true">S</span></a>
       </div>
       <p class="overview-time-note">Times in Atlantic · Fantasy day follows Pacific time</p>
       @php $shownGames=[]; @endphp

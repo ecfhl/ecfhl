@@ -1,5 +1,15 @@
 /* One set of cards. Mobile always restores the server's normal document flow. */
 (() => {
+  const scoresPanel = document.querySelector('[data-home-recap-scores]');
+  if (scoresPanel) {
+    fetch(scoresPanel.dataset.homeRecapScores, {headers: {'X-Requested-With': 'XMLHttpRequest'}})
+      .then(response => {
+        if (!response.ok) throw new Error('Scores unavailable');
+        return response.text();
+      })
+      .then(html => { scoresPanel.innerHTML = html; })
+      .catch(() => { scoresPanel.querySelector('p').textContent = 'NHL scores are temporarily unavailable.'; });
+  }
   const container = document.querySelector('[data-overview-cards]');
   if (!container) return;
   const cards = ['week', 'standings', 'watch', 'league'].map(name =>

@@ -67,6 +67,53 @@ final class DailyRecap
         }
     }
 
+    /** Home can show a previous result immediately without making an upstream request. */
+    public function cachedScores(string $date): ?array
+    {
+        $cache = Cache::store('file');
+        $recap = $cache->get('daily-recap:v1:'.$date);
+        if ($recap && !$recap['unavailable']) {
+            $games = array_map(fn($game) => array_intersect_key($game, array_flip(['id', 'away', 'home', 'outcome'])), $recap['games']);
+            return ['games'=>$games, 'pending'=>$recap['pending'], 'unavailable'=>false];
+        }
+        return $cache->get('daily-recap-scores:v1:'.$date);
+    }
+
+    /** Fetch the scoreboard only; Home does not need individual play-by-play or box scores. */
+    public function scores(string $date): array
+    {
+        if ($scores = $this->cachedScores($date)) return $scores;
+        $cache = Cache::store('file');
+        $key = 'daily-recap-scores:v1:'.$date;
+        $unavailable = ['games'=>[], 'pending'=>0, 'unavailable'=>true];
+        return $cache->lock($key.':lock', 10)->get(function () use ($date, $cache, $key, $unavailable) {
+            if ($scores = $this->cachedScores($date)) return $scores;
+            try {
+                $data = Http::connectTimeout(2)->timeout(4)->get(self::NHL.'/score/'.$date)->throw()->json();
+                if (!is_array($data['games'] ?? null)) throw new \RuntimeException('Missing NHL scores.');
+                $games = [];
+                $pending = 0;
+                foreach ($data['games'] as $game) {
+                    if (!self::eligible($game)) continue;
+                    if (!self::final($game)) { ++$pending; continue; }
+                    $games[] = [
+                        'id'=>$game['id'],
+                        'away'=>self::team($game['awayTeam']),
+                        'home'=>self::team($game['homeTeam']),
+                        'outcome'=>$game['gameOutcome']['lastPeriodType'] ?? $game['periodDescriptor']['periodType'] ?? 'REG',
+                    ];
+                }
+                $result = compact('games', 'pending') + ['unavailable'=>false];
+                $cache->put($key, $result, $pending || !$games ? 90 : 21600);
+                return $result;
+            } catch (\Throwable $e) {
+                report($e);
+                $cache->put($key, $unavailable, 30);
+                return $unavailable;
+            }
+        }) ?: $unavailable;
+    }
+
     private function unavailable(): array
     {
         return ['games'=>[], 'skaters'=>[], 'goalies'=>[], 'pending'=>0, 'partial'=>false, 'unavailable'=>true];

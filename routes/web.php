@@ -127,7 +127,10 @@ Route::post('/admin/teams/{teamId}/unlink', function (string $teamId) {
 
 Route::get('/', function () {
     $standings=\App\Support\CurrentTeams::standings();
-    $today=app(\App\Support\FantasyDay::class)->today()->toDateString();
+    $fantasyToday=app(\App\Support\FantasyDay::class)->today();
+    $today=$fantasyToday->toDateString();
+    $recapDate=$fantasyToday->subDay();
+    $recapScores=app(\App\Support\DailyRecap::class)->cachedScores($recapDate->toDateString());
     $snapshot=app(\App\Support\LiveScoring\SnapshotRepository::class)->get($today);
     $currentPeriod=DB::table('scoring_period_matchups')->where('season_id','2026-27')
         ->where('start_date','<=',$today)->where('end_date','>=',$today)->orderBy('period_number')->first();
@@ -135,8 +138,14 @@ Route::get('/', function () {
     $scoringLeaders=app(\App\Support\SeasonPlayers::class)->homeRecommendations($today);
     $topScoring=collect($standings)->filter(fn($t)=>$t['fantasy_points_for']!==null)->sortByDesc('fantasy_points_for')->first();
     $games=app(\App\Support\PlayerGames::class)->forDate($today);
-    return view('home',compact('standings','today','snapshot','currentPeriod','matchups','scoringLeaders','topScoring','games'));
+    return view('home',compact('standings','today','snapshot','currentPeriod','matchups','scoringLeaders','topScoring','games','recapDate','recapScores'));
 });
+Route::get('/recap/scores', function (\App\Support\FantasyDay $day, \App\Support\DailyRecap $service) {
+    $recapDate = $day->today()->subDay();
+    $recapScores = $service->scores($recapDate->toDateString());
+    return response()->view('partials.home-recap-scores', compact('recapDate', 'recapScores'))
+        ->header('Cache-Control', 'no-store');
+})->name('recap.home-scores');
 Route::get('/recap', function (\App\Support\FantasyDay $day, \App\Support\DailyRecap $service) {
     $today = $day->today();
     $input = request()->query('date', $today->subDay()->toDateString());
