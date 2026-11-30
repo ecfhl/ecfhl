@@ -24,6 +24,16 @@ $shootout['gameOutcome']['lastPeriodType'] = 'SO';
 $shootout['goals'][6]['periodDescriptor']['periodType'] = 'SO';
 $so = DailyRecap::build([$shootout], $details);
 verifySeason(!isset($so['games'][0]['periods'][4]) && collect($so['skaters'])->sum('gwg') === 0, 'Shootout goals cannot become individual goals or game winners.');
+$shootout['goals'] = [];
+$shootout['awayTeam']['score'] = 0;
+$shootout['homeTeam']['score'] = 1;
+$doubleShutoutDetails = $details;
+foreach (['awayTeam','homeTeam'] as $side) {
+    foreach ($doubleShutoutDetails[$shootout['id']]['boxscore']['playerByGameStats'][$side]['goalies'] as &$goalie) $goalie['goalsAgainst'] = 0;
+    unset($goalie);
+}
+$doubleShutout = DailyRecap::build([$shootout], $doubleShutoutDetails);
+verifySeason(array_column($doubleShutout['goalies'], 'fpts') === [5,4], 'In a 1-0 shootout, both solo goalies earn the shutout.');
 $partial = DailyRecap::build([$slate[0]], []);
 verifySeason($partial['partial'] && count($partial['skaters']) > 0 && !$partial['goalies'], 'A partial recap must preserve goal events, not fabricate goalie rows.');
 

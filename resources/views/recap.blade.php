@@ -87,7 +87,7 @@
             @endforeach
             </ol>
           @empty
-            <p class="recap-note recap-game-note">Scoring plays are not available for this game yet.</p>
+            <p class="recap-note recap-game-note">{{ $game['outcome'] === 'SO' && $game['away']['score'] + $game['home']['score'] === 1 ? 'Scoreless through overtime.' : 'Scoring plays are not available for this game yet.' }}</p>
           @endforelse
           <footer class="recap-game-note">
             @if($game['outcome'] === 'SO')<span>Shootout attempts do not count as individual goals.</span>@endif

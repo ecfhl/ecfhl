@@ -122,8 +122,12 @@ final class DailyRecap
                             $row['w'] += (int)$won;
                             $row['ol'] += (int)(($player['decision'] ?? '') === 'O'
                                 || (($player['decision'] ?? '') === 'L' && in_array($outcome, ['OT','SO'], true)));
-                            // A shared team shutout does not give the individual the bonus.
-                            $row['sho'] += (int)($won && ($side === 'homeTeam' ? $away['score'] : $home['score']) === 0 && isset($player['goalsAgainst']) && (int)$player['goalsAgainst'] === 0
+                            // Remove the synthetic shootout tally. Both goalies can earn a shutout
+                            // in a 1-0 shootout, but no individual bonus applies to a shared shutout.
+                            $opponentGoals = $side === 'homeTeam' ? $away['score'] : $home['score'];
+                            $ownGoals = $side === 'homeTeam' ? $home['score'] : $away['score'];
+                            if ($outcome === 'SO' && $opponentGoals > $ownGoals) $opponentGoals--;
+                            $row['sho'] += (int)($opponentGoals === 0 && isset($player['goalsAgainst']) && (int)$player['goalsAgainst'] === 0
                                 && count(array_filter($groups['goalies'], fn($g) => !in_array($g['toi'] ?? '', ['', '00:00','0:00'], true))) === 1);
                         }
                         unset($row);
