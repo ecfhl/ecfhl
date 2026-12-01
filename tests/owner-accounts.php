@@ -39,7 +39,17 @@ function ownerRequest($method,$url,$body=[],&$cookies=[],$headers=[]){
  $resp=$kernel->handle($r);foreach($resp->headers->getCookies() as $cookie)$cookies[$cookie->getName()]=$cookie->getValue();
  $kernel->terminate($r,$resp);return $resp;
 }
+$anonymous=[];
+$beforePublic = DB::table('sessions')->count();
+foreach ([['GET','/'], ['HEAD','/standings'], ['GET','/api/live-scoring']] as [$verb,$path]) {
+ $public = ownerRequest($verb,$path,[],$anonymous);
+ verifyOwner($public->getStatusCode()===200,'Guest read failed: '.$verb.' '.$path);
+ verifyOwner(!isset($anonymous['ecfhl_session']) && !isset($anonymous['XSRF-TOKEN']),'Guest reading created a session cookie on '.$path);
+}
+verifyOwner(DB::table('sessions')->count()===$beforePublic,'Anonymous reads must not create database sessions');
 $guest=[];$response=ownerRequest('GET','/register',[],$guest,['HTTP_ACCEPT'=>'text/html']);
+verifyOwner(isset($guest['ecfhl_session']) && DB::table('sessions')->count()===$beforePublic+1,'Account forms must still persist a session');
+
 verifyOwner($response->getStatusCode()===200,'Register render failed: '.substr(strip_tags($response->getContent()),0,1000));
 verifyOwner(str_contains($response->headers->get('Cache-Control'),'no-store'),'Signup page can cache a stale session token');
 verifyOwner(str_contains($response->getContent(),'/submit-guard.js'),'Shared submit protection missing');
@@ -58,6 +68,10 @@ verifyOwner(ownerRequest('POST','/team-icons/alpha',[],$guest)->getStatusCode()=
 $alpha=[];$response=ownerRequest('POST','/register',['name'=>'Owner A','email'=>'a@example.org','password'=>'strong-example-a','password_confirmation'=>'strong-example-a','team_id'=>'a'],$alpha);
 verifyOwner($response->getStatusCode()===302,'Signup failed: '.$response->getContent());
 $a=User::where('email','a@example.org')->first();verifyOwner($a && $a->claim->fantasy_team_id==='a' && !$a->is_admin,'Signup/team/admin state incorrect');
+$publicAsOwner = ownerRequest('GET','/',[],$alpha,['HTTP_ACCEPT'=>'text/html']);
+verifyOwner($publicAsOwner->getStatusCode()===200 && !str_contains($publicAsOwner->getContent(),'id="guest-signup-dialog"'),'Public pages must still recognize a signed-in owner');
+verifyOwner(count(array_filter($publicAsOwner->headers->getCookies(),fn($cookie)=>$cookie->getName()==='ecfhl_session'))===1,'Public read did not refresh the owner session cookie');
+
 verifyOwner($a->password!=='strong-example-a','Password was not hashed');
 $response=ownerRequest('GET','/account',[],$alpha,['HTTP_ACCEPT'=>'text/html']);verifyOwner($response->getStatusCode()===200,'Account render failed: '.$response->getContent());
 verifyOwner(str_contains($response->getContent(),'data-team-icon-viewer data-team-slug="alpha" data-team-name="Alpha"')&&str_contains($response->getContent(),'data-full-src="/team-icons/alpha"'),'Account team logo must open its full-size viewer.');
@@ -88,6 +102,7 @@ $response=ownerRequest('POST','/register',['name'=>'Imposter','email'=>'imposter
 verifyOwner($response->getStatusCode()===422 && !User::where('is_admin',true)->exists(),'Reserved-team admin escalation');
 $configInvite=str_repeat('i',64);config(['owners.admin_invite_token'=>$configInvite,'owners.admin_invite_expires'=>'2099-01-01T00:00:00Z']);
 $admin=[];verifyOwner(ownerRequest('GET','/account/admin-invite?token='.$configInvite,[],$admin)->getStatusCode()===302,'Admin invitation rejected');
+verifyOwner(ownerRequest('GET','/',[],$admin)->getStatusCode()===200,'Public navigation with invitation state failed');
 $response=ownerRequest('POST','/register',['name'=>'Dan','email'=>'dan@example.org','password'=>'strong-example-c','password_confirmation'=>'strong-example-c','team_id'=>'lone'],$admin);
 verifyOwner($response->getStatusCode()===302 && User::where('email','dan@example.org')->value('is_admin'),'Admin invitation did not assign administrator');
 verifyOwner(ownerRequest('GET','/account/admin-invite?token='.$configInvite,[],$guest)->getStatusCode()===410,'Admin invitation reusable after activation');

@@ -15,7 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         $middleware->redirectUsersTo('/account');
         $middleware->encryptCookies(except: ['ecfhl-season-type']);
-        $middleware->web(append: [\App\Http\Middleware\AdminAccess::class, \App\Http\Middleware\SeasonSelection::class, \App\Http\Middleware\PrivateAccountPages::class]);
+        $middleware->web(
+            append: [\App\Http\Middleware\AdminAccess::class, \App\Http\Middleware\SeasonSelection::class, \App\Http\Middleware\PrivateAccountPages::class],
+            replace: [\Illuminate\Session\Middleware\StartSession::class => \App\Http\Middleware\StartLeagueSession::class],
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $exception, \Illuminate\Http\Request $request) {
