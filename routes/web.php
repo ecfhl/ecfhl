@@ -143,9 +143,8 @@ Route::get('/', function () {
 Route::get('/recap/scores', function (\App\Support\FantasyDay $day, \App\Support\DailyRecap $service) {
     $yesterday = $day->today()->subDay();
     $input = request()->query('date', $yesterday->toDateString());
-    // Keep the fragment tied to the rendered panel across Pacific midnight.
-    // Only Home's current and immediately previous slate can be requested here.
-    abort_unless(is_string($input) && in_array($input, [$yesterday->toDateString(), $yesterday->subDay()->toDateString()], true), 404);
+    // A tab rendered before midnight can no longer fetch or cache its old slate.
+    abort_unless(is_string($input) && $input === $yesterday->toDateString(), 404);
     $recapDate = $day->parse($input);
     $recapScores = $service->scores($recapDate->toDateString());
     return response()->view('partials.home-recap-scores', compact('recapDate', 'recapScores'))
@@ -153,15 +152,19 @@ Route::get('/recap/scores', function (\App\Support\FantasyDay $day, \App\Support
 })->name('recap.home-scores');
 Route::get('/recap', function (\App\Support\FantasyDay $day, \App\Support\DailyRecap $service) {
     $today = $day->today();
-    $input = request()->query('date', $today->subDay()->toDateString());
+    $selected = $today->subDay();
+    $input = request()->query('date', $selected->toDateString());
     abort_unless(is_string($input) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $input), 422, 'Use a valid game date.');
     [$y, $m, $d] = array_map('intval', explode('-', $input));
     abort_unless(checkdate($m, $d, $y), 422, 'Use a valid game date.');
-    $selected = $day->parse($input);
-    abort_if($selected->isAfter($today), 404);
+    abort_if($input > $selected->toDateString(), 404);
+    if ($input < $selected->toDateString()) {
+        return redirect()->away($service::fantraxPlayers($input));
+    }
     $recap = $service->forDate($input);
     $statuses = $service->statuses($recap, $today->toDateString());
-    return view('recap', compact('recap', 'statuses', 'selected', 'today'));
+    $fantrax = $service::fantraxPlayers();
+    return view('recap', compact('recap', 'statuses', 'selected', 'fantrax'));
 })->name('recap');
 
 Route::get('/seasons', function (EcfhlData $data) {

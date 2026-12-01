@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -12,25 +13,54 @@ use Illuminate\Support\Str;
 final class DailyRecap
 {
     private const NHL = 'https://api-web.nhle.com/v1';
+    private const RECAP_CACHE = 'daily-recap:latest:v1';
+    private const SCORES_CACHE = 'daily-recap-scores:latest:v1';
+
+    public function __construct(private readonly FantasyDay $day) {}
+
+    public static function fantraxPlayers(?string $date = null): string
+    {
+        $base = 'https://www.fantrax.com/fantasy/league/092zcn40molvao69/players';
+        if ($date === null) return $base;
+        $date = rawurlencode($date);
+        return $base.';statusOrTeamFilter=ALL;pageNumber=1;datePlaying=ALL;startDate='.$date.';endDate='.$date.';timeframeTypeCode=BY_DATE';
+    }
+
+    private function cachedDay(string $key, string $date): ?array
+    {
+        if ($date !== $this->day->today()->subDay()->toDateString()) return null;
+        $entry = Cache::store('file')->get($key);
+        return ($entry['date'] ?? null) === $date ? $entry['result'] : null;
+    }
+
+    private function cacheDay(string $key, string $date, array $result, int $seconds): void
+    {
+        $now = \Carbon\CarbonImmutable::now(FantasyDay::TIMEZONE);
+        $today = $this->day->today($now);
+        if ($date !== $today->subDay()->toDateString()) return;
+        $seconds = min($seconds, $today->addDay()->timestamp - $now->timestamp);
+        Cache::store('file')->put($key, compact('date', 'result'), $seconds);
+    }
 
     public function forDate(string $date): array
     {
-        $key = 'daily-recap:v2:'.$date;
+        $key = self::RECAP_CACHE;
+        if ($date !== $this->day->today()->subDay()->toDateString()) return $this->unavailable();
         $cache = Cache::store('file');
-        if ($cached = $cache->get($key)) return $cached;
+        if ($cached = $this->cachedDay($key, $date)) return $cached;
 
         // Cache compact results, not the underlying play-by-play or box scores.
         // Concurrent cold requests never fan out to NHL independently.
         try {
-            return $cache->lock($key.':lock', 45)->get(function () use ($date, $cache, $key) {
-                if ($cached = $cache->get($key)) return $cached;
+            return $cache->lock($key.':lock', 45)->get(function () use ($date, $key) {
+                if ($cached = $this->cachedDay($key, $date)) return $cached;
                 try {
                     $data = Http::connectTimeout(8)->timeout(12)->get(self::NHL.'/score/'.$date)->throw()->json();
                     if (!is_array($data['games'] ?? null)) throw new \RuntimeException('Missing NHL scores.');
                 } catch (\Throwable $e) {
                     report($e);
                     $result = $this->unavailable();
-                    $cache->put($key, $result, 30);
+                    $this->cacheDay($key, $date, $result, 30);
                     return $result;
                 }
                 $details = [];
@@ -58,7 +88,7 @@ final class DailyRecap
                     }
                 }
                 $result = self::build($data['games'], $details);
-                $cache->put($key, $result, $result['partial'] || $result['pending'] || !$result['games'] ? 90 : 21600);
+                $this->cacheDay($key, $date, $result, $result['partial'] || $result['pending'] || !$result['games'] ? 90 : 21600);
                 return $result;
             }) ?: $this->unavailable();
         } catch (\Throwable $e) {
@@ -67,16 +97,15 @@ final class DailyRecap
         }
     }
 
-    /** Home can show a previous result immediately without making an upstream request. */
+    /** Home can show the latest supported slate without waiting for an upstream request. */
     public function cachedScores(string $date): ?array
     {
-        $cache = Cache::store('file');
-        $recap = $cache->get('daily-recap:v2:'.$date);
+        $recap = $this->cachedDay(self::RECAP_CACHE, $date);
         if ($recap && !$recap['unavailable']) {
             $games = array_map(fn($game) => array_intersect_key($game, array_flip(['id', 'away', 'home', 'outcome'])), $recap['games']);
             return ['games'=>$games, 'pending'=>$recap['pending'], 'unavailable'=>false];
         }
-        return $cache->get('daily-recap-scores:v1:'.$date);
+        return $this->cachedDay(self::SCORES_CACHE, $date);
     }
 
     /** Fetch the scoreboard only; Home does not need individual play-by-play or box scores. */
@@ -84,9 +113,10 @@ final class DailyRecap
     {
         if ($scores = $this->cachedScores($date)) return $scores;
         $cache = Cache::store('file');
-        $key = 'daily-recap-scores:v1:'.$date;
+        $key = self::SCORES_CACHE;
         $unavailable = ['games'=>[], 'pending'=>0, 'unavailable'=>true];
-        return $cache->lock($key.':lock', 10)->get(function () use ($date, $cache, $key, $unavailable) {
+        if ($date !== $this->day->today()->subDay()->toDateString()) return $unavailable;
+        return $cache->lock($key.':lock', 10)->get(function () use ($date, $key, $unavailable) {
             if ($scores = $this->cachedScores($date)) return $scores;
             try {
                 $data = Http::connectTimeout(2)->timeout(4)->get(self::NHL.'/score/'.$date)->throw()->json();
@@ -104,11 +134,11 @@ final class DailyRecap
                     ];
                 }
                 $result = compact('games', 'pending') + ['unavailable'=>false];
-                $cache->put($key, $result, $pending || !$games ? 90 : 21600);
+                $this->cacheDay($key, $date, $result, $pending || !$games ? 90 : 21600);
                 return $result;
             } catch (\Throwable $e) {
                 report($e);
-                $cache->put($key, $unavailable, 30);
+                $this->cacheDay($key, $date, $unavailable, 30);
                 return $unavailable;
             }
         }) ?: $unavailable;

@@ -44,8 +44,8 @@ $partial = DailyRecap::build([$slate[0]], []);
 verifySeason($partial['partial'] && count($partial['skaters']) > 0 && !$partial['goalies'], 'A partial recap must preserve goal events, not fabricate goalie rows.');
 
 CarbonImmutable::setTestNow('2026-11-30T18:00:00Z');
-Cache::store('file')->forget('daily-recap:v2:2026-11-29');
-Cache::store('file')->forget('daily-recap-scores:v1:2026-11-29');
+Cache::store('file')->forget('daily-recap:latest:v1');
+Cache::store('file')->forget('daily-recap-scores:latest:v1');
 $patterns = ['https://api-web.nhle.com/v1/score/2026-11-29'=>Http::response($fixtures['score'])];
 foreach ($details as $id=>$data) {
     foreach ($data as $kind=>$value) $patterns["https://api-web.nhle.com/v1/gamecenter/$id/$kind"] = Http::response($value);
@@ -57,19 +57,7 @@ $home = seasonRequest('/')->getContent();
 verifySeason(str_contains($home,'/recap/scores?date=2026-11-29') && str_contains($home,'View full recap') && str_contains($home,'/recap?date=2026-11-29'), 'Home must show a dedicated dated recap panel with a full recap link.');
 verifySeason((bool) preg_match('/<section class="overview-home__card" aria-labelledby="home-recap-heading">\s*<div class="overview-home__title">\s*<h2 id="home-recap-heading">Daily Recap<\/h2>\s*<a class="recap-home-link"/', $home), 'Recap must use the same Home panel header, with the full recap link in the header.');
 verifySeason(Http::recorded()->isEmpty(), 'Home must not wait on the NHL score feed.');
-$midnight = CarbonImmutable::create(2026, 12, 1, 0, 0, 0, \App\Support\FantasyDay::TIMEZONE);
-CarbonImmutable::setTestNow($midnight->subSecond());
-$beforeMidnight = seasonRequest('/')->getContent();
-verifySeason(str_contains($beforeMidnight,'/recap/scores?date=2026-11-29'), 'Cold Home must render the same date into its scoreboard URL.');
-CarbonImmutable::setTestNow($midnight->addSecond());
 $fragment = seasonRequest('/recap/scores?date=2026-11-29');
-$afterMidnight = seasonRequest('/')->getContent();
-verifySeason(str_contains($afterMidnight,'/recap?date=2026-11-30'), 'Fresh Home should roll to the next slate.');
-$invalid = \Illuminate\Http\Request::create('/recap/scores?date[]=2026-11-29');
-$invalidResponse = $kernel->handle($invalid);
-$kernel->terminate($invalid, $invalidResponse);
-verifySeason($invalidResponse->getStatusCode() === 404, 'The fragment should reject invalid dates.');
-CarbonImmutable::setTestNow('2026-11-30T18:00:00Z');
 verifySeason($fragment->getStatusCode() === 200 && str_contains($fragment->getContent(),'<b>4</b> BOS') && str_contains($fragment->getContent(),'Final/OT'), 'Lightweight scoreboard must show both Sunday results, including OT.');
 verifySeason(Http::recorded()->count() === 1 && Http::recorded(fn($request) => str_ends_with($request->url(), '/score/2026-11-29'))->count() === 1, 'Score strip must fetch only the scoreboard.');
 $home = seasonRequest('/')->getContent();
@@ -88,7 +76,34 @@ foreach (['FPts','GP','PPG','SHG','GWG','OL+ShL','SHO'] as $heading) verifySeaso
 foreach (['Age','Opp','Con','FP/G','Ros','+/-'] as $heading) verifySeason(!str_contains($html,'>'.$heading.'</th>'), 'Unwanted recap column '.$heading);
 verifySeason(str_contains(seasonRequest('/')->getContent(),'class="recap-home-link" href='), 'Home must link to Daily Recap.');
 if ($file = getenv('ECFHL_RECAP_QA_HTML')) file_put_contents($file, $html);
-Cache::store('file')->forget('daily-recap:v2:2026-11-29');
-Cache::store('file')->forget('daily-recap-scores:v1:2026-11-29');
+verifySeason(!str_contains($html, 'id="recap-date"') && str_contains($html, 'Older dates on Fantrax') && str_contains($html, '/092zcn40molvao69/players'), 'Latest recap must use the Fantrax archive link instead of a date picker.');
+function recapResponse(string $url) {
+    global $kernel;
+    $request = \Illuminate\Http\Request::create($url);
+    $response = $kernel->handle($request);
+    $kernel->terminate($request, $response);
+    return $response;
+}
+$archive = recapResponse('/recap?date=2026-11-28');
+verifySeason($archive->getStatusCode() === 302 && str_contains($archive->headers->get('Location'), 'startDate=2026-11-28;endDate=2026-11-28;timeframeTypeCode=BY_DATE'), 'Older links should open the same date on Fantrax.');
+verifySeason(recapResponse('/recap?date=2026-12-02')->getStatusCode() === 404 && recapResponse('/recap?date=2026-11-31')->getStatusCode() === 422, 'Future and invalid recap dates must not fetch data.');
+verifySeason(recapResponse('/recap/scores?date[]=2026-11-29')->getStatusCode() === 404, 'Score fragment should reject invalid dates.');
+$midnight = CarbonImmutable::create(2026, 12, 1, 0, 0, 0, \App\Support\FantasyDay::TIMEZONE);
+CarbonImmutable::setTestNow($midnight->subMinute());
+Cache::store('file')->forget('daily-recap:latest:v1');
+Cache::store('file')->forget('daily-recap-scores:latest:v1');
+seasonRequest('/recap/scores?date=2026-11-29');
+seasonRequest('/recap?date=2026-11-29');
+verifySeason(Cache::store('file')->get('daily-recap:latest:v1')['date'] === '2026-11-29', 'One dated result must be in the recap cache before rollover.');
+$requests = Http::recorded()->count();
+CarbonImmutable::setTestNow($midnight->addSecond());
+verifySeason(recapResponse('/recap/scores?date=2026-11-29')->getStatusCode() === 404, 'Stale Home panels must not fetch or cache an old slate after midnight.');
+verifySeason(recapResponse('/recap?date=2026-11-29')->getStatusCode() === 302, 'The previous recap link must become a Fantrax link after midnight.');
+verifySeason(str_contains(seasonRequest('/')->getContent(), '/recap/scores?date=2026-11-30'), 'Fresh Home must roll to the latest slate.');
+verifySeason(Cache::store('file')->get('daily-recap:latest:v1') === null && Cache::store('file')->get('daily-recap-scores:latest:v1') === null, 'Both cached records must expire at fantasy midnight.');
+verifySeason(Http::recorded()->count() === $requests, 'Historic routes and the cold Home page must make no upstream recap requests.');
+
+Cache::store('file')->forget('daily-recap:latest:v1');
+Cache::store('file')->forget('daily-recap-scores:latest:v1');
 CarbonImmutable::setTestNow();
 echo "Daily recap checks passed: Sunday results, goal chronology, season totals, ECFHL bonuses, shootout handling, limited feeds and Home navigation.\n";

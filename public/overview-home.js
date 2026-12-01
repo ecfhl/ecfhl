@@ -4,11 +4,16 @@
   if (scoresPanel) {
     fetch(scoresPanel.dataset.homeRecapScores, {headers: {'X-Requested-With': 'XMLHttpRequest'}})
       .then(response => {
-        if (!response.ok) throw new Error('Scores unavailable');
+        if (response.status === 404) throw new Error('The recap day changed. Refresh Home for the latest scores.');
+        if (!response.ok) throw new Error('NHL scores are temporarily unavailable.');
         return response.text();
       })
       .then(html => { scoresPanel.innerHTML = html; })
-      .catch(() => { scoresPanel.querySelector('p').textContent = 'NHL scores are temporarily unavailable.'; });
+      .catch(error => {
+        const note = scoresPanel.querySelector('p');
+        if (note) note.textContent = error.message.startsWith('The recap day changed.')
+          ? error.message : 'NHL scores are temporarily unavailable.';
+      });
   }
   const container = document.querySelector('[data-overview-cards]');
   if (!container) return;

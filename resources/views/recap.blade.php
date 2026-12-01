@@ -18,19 +18,11 @@
       <h1>Daily Recap</h1>
       <p><time datetime="{{ $selected->toDateString() }}">{{ $selected->format('l, F j, Y') }}</time></p>
     </div>
-    <form action="{{ route('recap') }}" method="get" class="recap-date">
-      <a href="{{ route('recap',['date'=>$selected->subDay()->toDateString()]) }}" aria-label="Previous day">&larr;</a>
-      <div><label for="recap-date">Game date</label>
-      <input id="recap-date" type="date" name="date" value="{{ $selected->toDateString() }}" max="{{ $today->toDateString() }}" required></div>
-      <button type="submit">Go</button>
-      @if($selected->lt($today))
-      <a href="{{ route('recap',['date'=>$selected->addDay()->toDateString()]) }}" aria-label="Next day">&rarr;</a>
-      @endif
-    </form>
+    <a class="recap-archive-link" href="{{ $fantrax }}">Older dates on Fantrax <span aria-hidden="true">↗</span></a>
   </header>
 
   @if($recap['unavailable'])
-    <p class="recap-notice">NHL results are temporarily unavailable. Try this date again shortly.</p>
+    <p class="recap-notice">NHL results are temporarily unavailable. Check back shortly.</p>
   @elseif(!$gameCount)
     <p class="recap-notice">{{ $recap['pending'] ? 'No games are final yet. Check back after the first game ends.' : 'No NHL regular-season or playoff games on this date.' }}</p>
   @else

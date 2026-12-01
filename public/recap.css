@@ -1,13 +1,10 @@
 .recap{padding-block:24px 40px;max-width:1220px}
-.recap-hero,.recap-score,.recap-hero form,.recap-jumps,.recap-source{display:flex;align-items:center;gap:.65rem}
+.recap-hero,.recap-score,.recap-jumps,.recap-source{display:flex;align-items:center;gap:.65rem}
 .recap-hero{justify-content:space-between;flex-wrap:wrap;gap:1rem;padding:clamp(16px,3vw,30px);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:14px;background:var(--panel)}
 .recap-hero h1{margin:3px 0;font-size:clamp(28px,5vw,44px);line-height:1}
 .recap-hero p{margin:8px 0 0;color:var(--muted)}
-.recap-hero .recap-date{align-items:end;flex-wrap:wrap}
-.recap-date label{display:block;margin-bottom:4px;font-size:.75rem;color:var(--muted)}
-.recap-date input,.recap-date a,.recap-date button{box-sizing:border-box;height:40px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text);font:inherit;padding:0 9px}
-.recap-date a,.recap-date button{display:inline-grid;place-items:center;min-width:40px;text-decoration:none;cursor:pointer}
-.recap-date button{font-weight:750;border-color:var(--accent)}
+.recap-archive-link{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--accent);font-weight:750;text-decoration:none}
+.recap-archive-link:hover{text-decoration:underline}
 .recap a:focus-visible,.recap button:focus-visible,.recap input:focus-visible,.recap-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .recap-jumps{flex-wrap:wrap;margin:16px 0}
 .recap-jumps a{padding:7px 10px;border:1px solid var(--line);border-radius:7px;text-decoration:none;font-weight:700}
